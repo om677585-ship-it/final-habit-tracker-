@@ -96,6 +96,16 @@ body.locked #lock{display:flex;min-height:100vh;align-items:center;justify-conte
 .lockbox button{width:100%}
 @media print{#lock,#pv{display:none!important}header,main{display:none!important}#pr{display:block!important;color:#000;background:#fff;padding:10px;font:14px Arial,sans-serif}#pr img{display:block;margin:0 auto 6px;width:280px;max-width:100%;height:auto}#pr h1{text-align:center;margin:0 0 2px;font-size:20px;letter-spacing:1px}#pr p{text-align:center;margin:2px 0}#pr .sm{font-size:12px}#pr .hd{border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}#pr .info{text-align:left}#pr table{width:100%;border-collapse:collapse;margin-top:10px}#pr th,#pr td{border-bottom:1px solid #999;padding:6px 4px;text-align:left}#pr .n{text-align:right}#pr .tt td{font-weight:700;font-size:16px}}
 </style>
+  <!-- Supabase connection -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://narariqubsqadmgcwhfs.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_hcG8xff5zPASs5BePI6Vlw_K-5mM-Qe";
+  window.supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+</script>
 </head>
 <body>
 <div id="lock"><div class="lockbox">
