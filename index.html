@@ -1,147 +1,617 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Face ID Register & Scan</title>
+<title>Gym Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{font-family:Arial,sans-serif;color:#172033;background:#f4f6fb}
-*{box-sizing:border-box}body{margin:0;padding:22px}.wrap{max-width:900px;margin:auto}
-header{margin:8px 0 20px}h1{margin:0 0 8px;font-size:28px}.muted{color:#657087;line-height:1.5}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.card{background:white;border:1px solid #e2e7f0;border-radius:16px;padding:18px;box-shadow:0 5px 20px #1b2b4a0a}
-h2{font-size:19px;margin:0 0 14px}label{display:block;font-weight:600;margin:12px 0 6px}
-input{width:100%;padding:12px;border:1px solid #cbd3e1;border-radius:9px;font-size:16px}
-button{border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:pointer;background:#2459d3;color:white;margin:8px 6px 0 0}
-button.secondary{background:#e9eef9;color:#20365f}button.danger{background:#b42318}
-video{width:100%;max-height:300px;object-fit:cover;background:#101828;border-radius:12px;margin-top:12px;transform:scaleX(-1)}
-.status{margin-top:12px;padding:11px;border-radius:9px;background:#f0f4fb;line-height:1.45}
-.status.ok{background:#e8f7ee;color:#17643a}.status.err{background:#fff0ef;color:#9b241c}
-.person{padding:10px 0;border-bottom:1px solid #edf0f5}.person:last-child{border:0}
-.small{font-size:13px}.full{grid-column:1/-1}
-@media(max-width:700px){body{padding:12px}.grid{grid-template-columns:1fr}.full{grid-column:auto}h1{font-size:24px}}
+/* Layout: sticky tab bar over a single working column; summary first, detail below. Iron-plate signage type, signal-orange accent on cool slate neutrals. */
+:root{
+  --bg:#EDEFF2; --surface:#FFFFFF; --ink:#14181D; --muted:#586270; --line:#D6DBE1; --soft:#F5F6F8;
+  --accent:#C7440E; --on-accent:#FFFFFF; --bar:#E9B9A3; --scrim:rgba(15,19,23,.45);
+  --good:#1B7F55; --good-bg:#DDF1E7; --warn:#8A5A0B; --warn-bg:#FBEBCB; --crit:#B3261E; --crit-bg:#FADDDA;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1317; --surface:#171C22; --ink:#E9EDF1; --muted:#97A1AD; --line:#2A323B; --soft:#1C222A;
+  --accent:#FF7A45; --on-accent:#1A0E08; --bar:#5A3626; --scrim:rgba(0,0,0,.6);
+  --good:#4CC38A; --good-bg:#16352A; --warn:#E5B14A; --warn-bg:#3A2E12; --crit:#F2766C; --crit-bg:#3F1D1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1317; --surface:#171C22; --ink:#E9EDF1; --muted:#97A1AD; --line:#2A323B; --soft:#1C222A;
+  --accent:#FF7A45; --on-accent:#1A0E08; --bar:#5A3626; --scrim:rgba(0,0,0,.6);
+  --good:#4CC38A; --good-bg:#16352A; --warn:#E5B14A; --warn-bg:#3A2E12; --crit:#F2766C; --crit-bg:#3F1D1A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.inner{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.02em;text-transform:uppercase;margin:0;text-wrap:balance}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.top h1{font-size:34px;line-height:1}
+.top .date{color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.namebtn{all:unset;cursor:pointer;display:inline-flex;gap:8px;align-items:baseline}
+.namebtn small{font:600 12px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs a{padding:10px 14px;font:700 17px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);padding:10px 14px;border-radius:6px;font-weight:500}
+.notice{padding:12px 14px;border:1px dashed var(--line);border-radius:6px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border:1px solid var(--line);background:var(--surface);border-radius:8px}
+.kpi{padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-width:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.kpi .l{font:600 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi .n{font:700 38px/1.05 var(--display);letter-spacing:.01em}
+.kpi .s{font-size:13px;color:var(--muted)}
+.kpi.hot .n{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-width:0}
+.panel>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel>header h2{font-size:20px}
+.panel .body{padding:12px 16px}
+ul.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row>*{min-width:0}
+.who{display:flex;flex-direction:column;flex:2 1 170px}
+.who strong{font-weight:600}
+.sub{color:var(--muted);font-size:13px}
+.plan{display:flex;flex-direction:column;flex:1 1 130px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.amt{font:700 20px var(--display);letter-spacing:.02em;margin-left:auto}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.crit{background:var(--crit-bg);color:var(--crit)}
+.pill.mute{background:var(--soft);color:var(--muted)}
+.tag{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.btn{font:600 14px var(--body);padding:9px 14px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--crit)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar input[type=search]{flex:1 1 200px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:600 13px var(--body);padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0;width:100%}
+.bar input,.bar select{width:auto}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font:700 20px var(--display);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.chart{width:100%;max-width:520px;display:block;margin:0 auto}
+.chart text{fill:var(--muted);font:600 11px var(--body)}
+.chart .v{fill:var(--ink)}
+.chart .base{stroke:var(--line);stroke-width:1}
+.chart .b{fill:var(--bar)}
+.chart .b.cur{fill:var(--accent)}
+.modes{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.modes b{color:var(--ink);font-weight:600}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end}
+.wd{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:12px;color:var(--muted)}
+.wd b{color:var(--ink);font-weight:600;font-size:13px}
+.wd i{display:block;width:100%;max-width:36px;background:var(--bar);border-radius:2px}
+.wd.cur i{background:var(--accent)}
+.scanres{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:6px}
+.scanres strong{font:700 22px var(--display);letter-spacing:.03em;text-transform:uppercase}
+.scanres.good{background:var(--good-bg);color:var(--good)}
+.scanres.warn{background:var(--warn-bg);color:var(--warn)}
+.scanres.crit{background:var(--crit-bg);color:var(--crit)}
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:480px;max-height:92%;overflow:auto;border-radius:12px 12px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+@media (min-width:600px){.scrim{align-items:center}.sheet{border-radius:12px}}
+.sheet-h{display:flex;justify-content:space-between;align-items:center}
+.sheet-h h2{font-size:24px}
+.x{all:unset;cursor:pointer;font-size:26px;line-height:1;padding:4px 10px;color:var(--muted)}
+.x:focus-visible{outline:2px solid var(--accent)}
+form.f{display:flex;flex-direction:column;gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;z-index:60;max-width:90%;font-weight:500}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(16px);opacity:.6}}}
 </style>
-</head>
-<body>
-<div class="wrap">
-<header>
-<h1>Face ID Register & Scan</h1>
-<div class="muted">Register up to 10 people, then scan a face to find a matching saved profile.</div>
-</header>
-<div class="grid">
-<section class="card">
-<h2>1. Register a person</h2>
-<label for="name">Full name</label><input id="name" maxlength="60" placeholder="Enter full name">
-<label for="age">Age</label><input id="age" type="number" min="1" max="120" placeholder="Enter age">
-<p class="muted small">Ask the person for permission before capturing and saving their face data.</p>
-<button id="startRegister">Start camera</button>
-<button id="savePerson" disabled>Capture & register</button>
-<video id="registerVideo" autoplay muted playsinline></video>
-<div id="registerStatus" class="status">Camera is off.</div>
-</section>
-<section class="card">
-<h2>2. Scan a person</h2>
-<p class="muted">Start the camera, then look straight at it in good lighting.</p>
-<button id="startScan">Start camera</button>
-<button id="scan" disabled>Scan & match</button>
-<video id="scanVideo" autoplay muted playsinline></video>
-<div id="scanStatus" class="status">Camera is off.</div>
-</section>
-<section class="card full">
-<h2>3. Registered people (<span id="count">0</span>/10)</h2>
-<div id="people"><div class="muted">No people registered yet.</div></div>
-<button id="clearAll" class="danger">Delete all saved profiles</button>
-</section>
-<section class="card full">
-<h2>Privacy & important limits</h2>
-<div class="muted small">This demo stores face descriptors (biometric templates), names and ages in this browser's local storage. They are not uploaded to a server, but anyone with access to this browser profile may be able to access them. Use only with informed consent; do not use this demo for security, access control, or high-stakes identity decisions. A face match is approximate and can produce false matches. This demo does not provide reliable liveness or anti-spoofing detection. For real deployment, use encrypted server-side storage, access controls, deletion procedures and a professionally tested liveness system.</div>
-</section>
-</div>
-</div>
+
+<div class="wrap"><div class="inner" id="app"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 <script>
-const MODEL_URL='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
-const KEY='face_id_demo_people_v1';
-const $=id=>document.getElementById(id);
-let modelsReady=false, registerStream=null, scanStream=null;
-let people=loadPeople();
-function loadPeople(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch{return []}}
-function savePeople(){localStorage.setItem(KEY,JSON.stringify(people));renderPeople()}
-function setStatus(id,msg,type=''){const el=$(id);el.textContent=msg;el.className='status '+type}
-async function loadModels(){
- if(modelsReady)return;
- setStatus('registerStatus','Loading face-recognition models…');
- await Promise.all([
-  faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-  faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-  faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
- ]);
- modelsReady=true;
+const PLANS={monthly:{label:'Monthly',days:30,fee:1500},quarterly:{label:'Quarterly',days:90,fee:4000},half:{label:'Half-yearly',days:180,fee:7000},annual:{label:'Annual',days:365,fee:12000}};
+const MODES=['UPI','Cash','Card'];
+const LEAD_STATUS=['New','Contacted','Trial booked','Joined','Lost'];
+const TABS=[['overview','Overview'],['members','Members'],['attendance','Attendance'],['payments','Payments'],['leads','Leads']];
+const S={members:[],payments:[],leads:[],attendance:[],gym:{name:'Your Gym'},ready:{},tab:'overview',filter:'all',q:'',db:null,slow:false,err:null,booted:false};
+
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayD=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const today=()=>iso(todayD());
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmtDate=s=>parse(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
+const compact=v=>v>=100000?(Math.round(v/10000)/10)+'L':v>=1000?(Math.round(v/100)/10)+'k':String(v);
+
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;
+    if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='text')e.textContent=v;else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}
+  return e;
 }
-async function startCamera(videoId,which){
- try{
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
-  const video=$(videoId);video.srcObject=stream;await video.play();
-  if(which==='register')registerStream=stream;else scanStream=stream;
-  return true;
- }catch(e){setStatus(which==='register'?'registerStatus':'scanStatus','Camera access failed. Allow camera permission and open this page using localhost or HTTPS.','err');return false}
+function svg(tag,attrs,text){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const k in attrs)e.setAttribute(k,attrs[k]);
+  if(text!=null)e.textContent=text;return e;
 }
-function stopStream(which){
- const stream=which==='register'?registerStream:scanStream;
- if(stream)stream.getTracks().forEach(t=>t.stop());
- if(which==='register'){registerStream=null;$('registerVideo').srcObject=null}
- else{scanStream=null;$('scanVideo').srcObject=null}
+
+function leftDays(m){return daysBetween(today(),m.end)}
+function status(m){
+  const l=leftDays(m);
+  if(l<0)return{key:'expired',label:'Expired '+(-l)+'d ago',cls:'crit'};
+  if(l<=7)return{key:'expiring',label:l===0?'Ends today':'Ends in '+l+'d',cls:'warn'};
+  return{key:'active',label:'Active',cls:'good'};
 }
-async function getDescriptor(video){
- await loadModels();
- const result=await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptor();
- if(!result)throw new Error('No clear face detected. Face the camera and try again.');
- return Array.from(result.descriptor);
+const pill=st=>h('span',{class:'pill '+st.cls,text:st.label});
+
+function waHref(m){
+  const digits=(m.phone||'').replace(/\D/g,'');
+  if(!digits)return null;
+  const num=digits.length===10?'91'+digits:digits;
+  const l=leftDays(m);
+  const first=(m.name||'').split(' ')[0];
+  const msg='Hi '+first+', your '+(PLANS[m.plan]?PLANS[m.plan].label.toLowerCase():'')+' membership at '+S.gym.name+(l<0?' expired on ':' ends on ')+fmtDate(m.end)+'. Renew this week to keep your routine going.';
+  return 'https://wa.me/'+num+'?text='+encodeURIComponent(msg);
 }
-$('startRegister').onclick=async()=>{
- const ok=await startCamera('registerVideo','register');
- if(ok){$('savePerson').disabled=false;setStatus('registerStatus','Camera is on. Enter name and age, then capture.','ok')}
-};
-$('savePerson').onclick=async()=>{
- try{
-  const name=$('name').value.trim(),age=Number($('age').value);
-  if(!name||!Number.isInteger(age)||age<1||age>120)throw new Error('Enter a name and a valid age (1–120).');
-  if(people.length>=10)throw new Error('The limit of 10 registered people has been reached.');
-  setStatus('registerStatus','Detecting face…');
-  const descriptor=await getDescriptor($('registerVideo'));
-  people.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),name,age,descriptor});
-  savePeople();$('name').value='';$('age').value='';
-  setStatus('registerStatus',name+' registered successfully.','ok');
- }catch(e){setStatus('registerStatus',e.message,'err')}
-};
-$('startScan').onclick=async()=>{
- const ok=await startCamera('scanVideo','scan');
- if(ok){$('scan').disabled=false;setStatus('scanStatus','Camera is on. Press Scan & match.','ok')}
-};
-$('scan').onclick=async()=>{
- try{
-  if(!people.length)throw new Error('No profiles registered yet.');
-  setStatus('scanStatus','Scanning and comparing…');
-  const descriptor=await getDescriptor($('scanVideo'));
-  let best=null,bestDistance=Infinity;
-  for(const person of people){
-   const distance=faceapi.euclideanDistance(new Float32Array(descriptor),new Float32Array(person.descriptor));
-   if(distance<bestDistance){bestDistance=distance;best=person}
+function waLink(m,label){
+  const href=waHref(m);
+  return href?h('a',{class:'btn sm',href,target:'_blank',rel:'noopener',text:label||'WhatsApp'}):null;
+}
+
+let toastT;
+function toast(msg){
+  const old=document.getElementById('toast');if(old)old.remove();
+  const t=h('div',{class:'toast',id:'toast',role:'status',text:msg});document.body.append(t);
+  clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3200);
+}
+function closeSheet(){const s=document.getElementById('sheet');if(s){s.remove();stopFaceCamera()}}
+function openSheet(title,body){
+  closeSheet();
+  const sh=h('div',{class:'scrim',id:'sheet',onclick:e=>{if(e.target===sh)closeSheet()}},
+    h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},
+      h('div',{class:'sheet-h'},h('h2',{text:title}),h('button',{class:'x',type:'button','aria-label':'Close',onclick:closeSheet,text:'×'})),
+      body));
+  document.body.append(sh);
+  const f=sh.querySelector('input,select');if(f)f.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+const field=(label,input)=>h('label',{class:'f'},h('span',{class:'fl',text:label}),input);
+function planSelect(id,val){
+  const s=h('select',{id},Object.keys(PLANS).map(k=>h('option',{value:k,text:PLANS[k].label+' · '+money(PLANS[k].fee)})));
+  s.value=val||'monthly';return s;
+}
+function modeSelect(id){return h('select',{id},MODES.map(m=>h('option',{value:m,text:m})))}
+
+async function run(btn,fn,okMsg){
+  if(!S.db){toast('Open this page signed in to Claude to save changes.');return false}
+  btn&&(btn.disabled=true);
+  try{await fn();if(okMsg)toast(okMsg);return true}
+  catch(e){toast(e&&e.code==='invalid_argument'?'You need editor access to change this data.':'Could not save. Check your connection and try again.');return false}
+  finally{btn&&(btn.disabled=false)}
+}
+
+/* ---- Face ID attendance (consent-based demo; templates stay in this browser) ---- */
+const FACE_KEY='gym_desk_face_profiles_v1';
+const FACE_MODEL_URL='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+let faceModelsReady=false, faceStream=null;
+function faceProfiles(){try{return JSON.parse(localStorage.getItem(FACE_KEY)||'{}')}catch{return {}}}
+function saveFaceProfiles(v){localStorage.setItem(FACE_KEY,JSON.stringify(v))}
+async function loadFaceModels(){
+  if(faceModelsReady)return;
+  if(!window.faceapi)throw new Error('Face recognition library did not load. Check your internet connection.');
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),
+    faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)
+  ]);
+  faceModelsReady=true;
+}
+async function startFaceCamera(video){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera needs HTTPS or localhost and browser permission.');
+  faceStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  video.srcObject=faceStream; await video.play();
+}
+function stopFaceCamera(){
+  if(faceStream)faceStream.getTracks().forEach(t=>t.stop());
+  faceStream=null;
+}
+async function faceDescriptor(video){
+  await loadFaceModels();
+  const result=await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.5})).withFaceLandmarks().withFaceDescriptor();
+  if(!result)throw new Error('No clear face detected. Face the camera in good lighting and try again.');
+  return Array.from(result.descriptor);
+}
+function faceRegisterSheet(){
+  const members=S.members.filter(m=>status(m).key!=='expired');
+  if(!members.length){openSheet('Register Face ID',empty('No active members','Add an active member first.'));return}
+  const sel=h('select',{id:'face-member'},members.map(m=>h('option',{value:m.id,text:m.name})));
+  const consent=h('input',{type:'checkbox',id:'face-consent',required:true});
+  const video=h('video',{autoplay:true,muted:true,playsinline:true,style:'width:100%;max-height:260px;background:#101820;border-radius:8px;transform:scaleX(-1)'});
+  const statusEl=h('div',{class:'notice',text:'Camera is off.'});
+  const start=h('button',{class:'btn',type:'button',text:'Start camera'});
+  const save=h('button',{class:'btn primary',type:'button',text:'Capture & register',disabled:true});
+  start.onclick=async()=>{
+    try{statusEl.textContent='Loading face models and camera…';await loadFaceModels();await startFaceCamera(video);save.disabled=false;statusEl.textContent='Camera is ready. Select a member and capture only after their permission.'}
+    catch(e){statusEl.textContent=e.message;stopFaceCamera()}
+  };
+  save.onclick=async()=>{
+    try{
+      if(!consent.checked)throw new Error('Confirm that the member has given informed permission.');
+      const m=members.find(x=>x.id===sel.value);if(!m)throw new Error('Select a member.');
+      statusEl.textContent='Detecting face…';
+      const descriptor=await faceDescriptor(video);
+      const profiles=faceProfiles();profiles[m.id]={name:m.name,descriptor,savedAt:new Date().toISOString()};
+      saveFaceProfiles(profiles);statusEl.textContent=m.name+' Face ID registered on this browser.';
+      toast('Face ID registered for '+m.name);
+    }catch(e){statusEl.textContent=e.message}
+  };
+  openSheet('Register Face ID',h('div',{style:'display:flex;flex-direction:column;gap:10px'},
+    h('p',{class:'sub',text:'Register one face profile for a member. Ask for their informed permission first.'}),
+    field('Member',sel),
+    h('label',{style:'display:flex;gap:8px;align-items:center'},consent,' I have permission to capture and store this member’s face data.'),
+    video,statusEl,h('div',{class:'bar'},start,save)));
+  document.getElementById('sheet')?.addEventListener('remove',stopFaceCamera,{once:true});
+}
+function faceScanSheet(){
+  const video=h('video',{autoplay:true,muted:true,playsinline:true,style:'width:100%;max-height:260px;background:#101820;border-radius:8px;transform:scaleX(-1)'});
+  const statusEl=h('div',{class:'notice',text:'Camera is off.'});
+  const start=h('button',{class:'btn',type:'button',text:'Start camera'});
+  const scan=h('button',{class:'btn primary',type:'button',text:'Scan & check in',disabled:true});
+  start.onclick=async()=>{
+    try{statusEl.textContent='Loading face models and camera…';await loadFaceModels();await startFaceCamera(video);scan.disabled=false;statusEl.textContent='Camera ready. Press Scan & check in.'}
+    catch(e){statusEl.textContent=e.message;stopFaceCamera()}
+  };
+  scan.onclick=async()=>{
+    try{
+      const profiles=faceProfiles(),entries=Object.entries(profiles);
+      if(!entries.length)throw new Error('No Face IDs registered on this browser yet.');
+      statusEl.textContent='Scanning…';
+      const descriptor=await faceDescriptor(video);
+      let best=null,bestDistance=Infinity;
+      for(const [id,p] of entries){
+        const distance=faceapi.euclideanDistance(new Float32Array(descriptor),new Float32Array(p.descriptor));
+        if(distance<bestDistance){bestDistance=distance;best={id,...p}}
+      }
+      if(!best||bestDistance>=.48)throw new Error('No close match found. Use manual check-in and verify the member independently.');
+      const member=S.members.find(m=>m.id===best.id);
+      if(!member)throw new Error('The matched profile is not in this gym’s member list.');
+      if(status(member).key==='expired')throw new Error('Membership is expired. Please ask staff to verify before check-in.');
+      const btn=scan;
+      const ok=await checkIn(member,btn,'Face ID');
+      if(ok)statusEl.textContent='Possible match: '+member.name+'. Check-in recorded. Staff should verify identity independently.';
+    }catch(e){statusEl.textContent=e.message}
+  };
+  openSheet('Face ID Scan',h('div',{style:'display:flex;flex-direction:column;gap:10px'},
+    h('p',{class:'sub',text:'Face matching is approximate. Confirm the member independently; never use this demo as a security or access-control system.'}),
+    video,statusEl,h('div',{class:'bar'},start,scan)));
+}
+function deleteFaceProfile(memberId){
+  const profiles=faceProfiles();delete profiles[memberId];saveFaceProfiles(profiles);
+}
+function addMemberSheet(){
+  const name=h('input',{id:'am-name',type:'text',required:true,autocomplete:'off',placeholder:'Full name'});
+  const phone=h('input',{id:'am-phone',type:'tel',inputmode:'tel',placeholder:'10-digit mobile number'});
+  const plan=planSelect('am-plan');
+  const start=h('input',{id:'am-start',type:'date',required:true,value:today()});
+  const fee=h('input',{id:'am-fee',type:'number',min:'0',step:'50',value:PLANS.monthly.fee});
+  const paid=h('input',{id:'am-paid',type:'number',min:'0',step:'50',value:PLANS.monthly.fee});
+  const mode=modeSelect('am-mode');
+  plan.addEventListener('change',()=>{fee.value=PLANS[plan.value].fee;paid.value=PLANS[plan.value].fee});
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Add member'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const n=name.value.trim();if(!n)return;
+    const p=PLANS[plan.value];
+    const ok=await run(btn,async()=>{
+      const ref=await S.db.collection('members').add({name:n,phone:phone.value.trim(),plan:plan.value,start:start.value,end:addDays(start.value,p.days),fee:Number(fee.value)||0});
+      const amt=Number(paid.value)||0;
+      if(amt>0)await S.db.collection('payments').add({memberId:ref.id,memberName:n,amount:amt,mode:mode.value,date:start.value,note:'Joining · '+p.label});
+    },n+' added');
+    if(ok)closeSheet();
+  }},
+    field('Name',name),field('Phone',phone),
+    h('div',{class:'two'},field('Plan',plan),field('Start date',start)),
+    h('div',{class:'two'},field('Plan fee (₹)',fee),field('Paid now (₹)',paid)),
+    field('Payment mode',mode),btn);
+  openSheet('Add member',form);
+}
+
+function renewSheet(m){
+  const plan=planSelect('rn-plan',PLANS[m.plan]?m.plan:'monthly');
+  const paid=h('input',{id:'rn-paid',type:'number',min:'0',step:'50',value:PLANS[plan.value].fee});
+  const mode=modeSelect('rn-mode');
+  plan.addEventListener('change',()=>{paid.value=PLANS[plan.value].fee});
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Renew membership'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const p=PLANS[plan.value];
+    const base=m.end>=today()?m.end:today();
+    const newEnd=addDays(base,p.days);
+    const ok=await run(btn,async()=>{
+      await S.db.collection('members').doc(m.id).update({plan:plan.value,end:newEnd,fee:p.fee,lastRenewed:today()});
+      const amt=Number(paid.value)||0;
+      if(amt>0)await S.db.collection('payments').add({memberId:m.id,memberName:m.name,amount:amt,mode:mode.value,date:today(),note:'Renewal · '+p.label});
+    },'Renewed until '+fmtDate(newEnd));
+    if(ok)closeSheet();
+  }},
+    h('p',{class:'sub',text:m.name+' · current plan ends '+fmtDate(m.end)+'. The new term starts from '+fmtDate(m.end>=today()?m.end:today())+'.'}),
+    field('Plan',plan),h('div',{class:'two'},field('Paid (₹)',paid),field('Mode',mode)),btn);
+  openSheet('Renew',form);
+}
+
+function addPaymentSheet(){
+  const sel=h('select',{id:'ap-member'},h('option',{value:'',text:'Walk-in / other'}),
+    [...S.members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>h('option',{value:m.id,text:m.name})));
+  const amt=h('input',{id:'ap-amt',type:'number',min:'1',step:'50',required:true,placeholder:'Amount'});
+  const mode=modeSelect('ap-mode');
+  const date=h('input',{id:'ap-date',type:'date',required:true,value:today()});
+  const note=h('input',{id:'ap-note',type:'text',placeholder:'e.g. Locker fee, protein shake'});
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Record payment'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const m=S.members.find(x=>x.id===sel.value);
+    const ok=await run(btn,()=>S.db.collection('payments').add({memberId:m?m.id:'',memberName:m?m.name:'Walk-in',amount:Number(amt.value)||0,mode:mode.value,date:date.value,note:note.value.trim()}),'Payment recorded');
+    if(ok)closeSheet();
+  }},field('Member',sel),h('div',{class:'two'},field('Amount (₹)',amt),field('Mode',mode)),field('Date',date),field('Note',note),btn);
+  openSheet('Record payment',form);
+}
+
+function addLeadSheet(){
+  const name=h('input',{id:'al-name',type:'text',required:true,autocomplete:'off',placeholder:'Name'});
+  const phone=h('input',{id:'al-phone',type:'tel',inputmode:'tel',placeholder:'Mobile number'});
+  const src=h('select',{id:'al-src'},['Walk-in','Instagram','Referral','Google','Other'].map(x=>h('option',{value:x,text:x})));
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Add enquiry'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const n=name.value.trim();if(!n)return;
+    const ok=await run(btn,()=>S.db.collection('leads').add({name:n,phone:phone.value.trim(),source:src.value,status:'New',date:today()}),'Enquiry added');
+    if(ok)closeSheet();
+  }},field('Name',name),field('Phone',phone),field('Where did they hear about you?',src),btn);
+  openSheet('New enquiry',form);
+}
+
+function renameSheet(){
+  const name=h('input',{id:'gn-name',type:'text',required:true,value:S.gym.name,maxlength:'60'});
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Save name'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const n=name.value.trim();if(!n)return;
+    const ok=await run(btn,()=>S.db.doc('settings/gym').set({name:n}),'Name saved');
+    if(ok)closeSheet();
+  }},field('Gym name',name),btn);
+  openSheet('Gym name',form);
+}
+
+function delBtn(fn){
+  const b=h('button',{class:'btn sm ghost danger',type:'button',text:'Delete'});
+  let armed=false,t;
+  b.onclick=()=>{
+    if(!armed){armed=true;b.textContent='Confirm?';t=setTimeout(()=>{armed=false;b.textContent='Delete'},3500)}
+    else{clearTimeout(t);fn()}
+  };
+  return b;
+}
+const remove=(col,id)=>run(null,()=>S.db.collection(col).doc(id).delete(),'Deleted');
+
+async function clearSamples(btn){
+  await run(btn,async()=>{
+    for(const col of ['members','payments','leads','attendance'])
+      for(const d of S[col].filter(x=>x.example))await S.db.collection(col).doc(d.id).delete();
+  },'Sample data cleared');
+}
+
+function empty(title,text,btn){return h('div',{class:'empty'},h('strong',{text:title}),h('div',{text}),btn?h('div',{style:'margin-top:12px'},btn):null)}
+
+function revenueChart(){
+  const t=todayD(),months=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(t.getFullYear(),t.getMonth()-i,1);
+    months.push({key:d.getFullYear()+'-'+pad(d.getMonth()+1),label:d.toLocaleDateString('en-IN',{month:'short'}),v:0});
   }
-  if(best&&bestDistance<0.48){
-   setStatus('scanStatus',`MATCH FOUND\nName: ${best.name}\nAge: ${best.age}\nMatch distance: ${bestDistance.toFixed(3)} (lower is closer). Verify the person independently.`, 'ok');
-  }else setStatus('scanStatus','UNKNOWN PERSON — no sufficiently close match found.','err');
- }catch(e){setStatus('scanStatus',e.message,'err')}
-};
-function renderPeople(){
- $('count').textContent=people.length;
- $('people').innerHTML=people.length?people.map(p=>`<div class="person"><strong>${escapeHtml(p.name)}</strong> · Age ${p.age}<button class="secondary" data-delete="${p.id}">Delete</button></div>`).join(''):'<div class="muted">No people registered yet.</div>';
- document.querySelectorAll('[data-delete]').forEach(btn=>btn.onclick=()=>{people=people.filter(p=>p.id!==btn.dataset.delete);savePeople()});
+  S.payments.forEach(p=>{const m=months.find(x=>p.date&&p.date.startsWith(x.key));if(m)m.v+=Number(p.amount)||0});
+  const max=Math.max(1,...months.map(m=>m.v));
+  const W=360,H=170,top=22,bot=26,bw=34,gap=(W-months.length*bw)/(months.length+1),ch=H-top-bot;
+  const s=svg('svg',{viewBox:'0 0 '+W+' '+H,class:'chart',role:'img','aria-label':'Collections for the last six months'});
+  s.append(svg('line',{x1:0,x2:W,y1:top+ch,y2:top+ch,class:'base'}));
+  months.forEach((m,i)=>{
+    const x=gap+i*(bw+gap),bh=m.v?Math.max(3,ch*m.v/max):0,y=top+ch-bh;
+    s.append(svg('rect',{x,y,width:bw,height:bh,rx:2,class:'b'+(i===months.length-1?' cur':'')}));
+    s.append(svg('text',{x:x+bw/2,y:y-5,'text-anchor':'middle',class:'v'},m.v?'₹'+compact(m.v):''));
+    s.append(svg('text',{x:x+bw/2,y:H-8,'text-anchor':'middle'},m.label));
+  });
+  return s;
 }
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('clearAll').onclick=()=>{if(confirm('Delete all registered face profiles from this browser?')){people=[];savePeople();setStatus('registerStatus','All profiles deleted.')}};
-window.addEventListener('beforeunload',()=>{stopStream('register');stopStream('scan')});
-renderPeople();
+
+function paymentRow(p){
+  return h('li',{class:'row'},
+    h('div',{class:'who'},h('strong',{text:p.memberName||'Walk-in'}),h('span',{class:'sub',text:fmtDate(p.date)+' · '+p.mode+(p.note?' · '+p.note:'')})),
+    h('span',{class:'amt',text:money(p.amount)}));
+}
+
+function overview(){
+  const t=today(),month=t.slice(0,7);
+  const withSt=S.members.map(m=>({m,st:status(m)}));
+  const active=withSt.filter(x=>x.st.key!=='expired').length;
+  const expiring=withSt.filter(x=>x.st.key==='expiring');
+  const expired=withSt.filter(x=>x.st.key==='expired');
+  const joined=S.members.filter(m=>m.start&&m.start.startsWith(month)).length;
+  const collected=S.payments.filter(p=>p.date&&p.date.startsWith(month)).reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const attention=withSt.filter(x=>x.st.key==='expiring'||(x.st.key==='expired'&&leftDays(x.m)>=-30)).sort((a,b)=>a.m.end.localeCompare(b.m.end));
+  const recent=[...S.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
+
+  const kpi=(l,n,s,hot)=>h('div',{class:'kpi'+(hot?' hot':'')},h('span',{class:'l',text:l}),h('span',{class:'n',text:n}),h('span',{class:'s',text:s}));
+  return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
+    h('div',{class:'kpis'},
+      kpi('Active members',String(active),joined+' joined this month'),
+      kpi('Ending in 7 days',String(expiring.length),expiring.length?'Send a reminder':'Nobody due',expiring.length>0),
+      kpi('Lapsed',String(expired.length),'Not yet renewed',expired.length>0),
+      kpi('Collected, '+new Date().toLocaleDateString('en-IN',{month:'short'}),money(collected),S.payments.filter(p=>p.date&&p.date.startsWith(month)).length+' payments'),
+      kpi('In today',String(S.attendance.filter(a=>a.date===t).length),'checked in so far')),
+    h('div',{class:'grid2'},
+      h('section',{class:'panel'},h('header',null,h('h2',{text:'Needs attention'}),h('span',{class:'sub',text:'Ending soon or lapsed in the last 30 days'})),
+        attention.length?h('ul',{class:'list'},attention.map(({m,st})=>h('li',{class:'row'},
+          h('div',{class:'who'},h('strong',{text:m.name}),h('span',{class:'sub',text:(PLANS[m.plan]?PLANS[m.plan].label:m.plan)+' · ends '+fmtDate(m.end)})),
+          pill(st),
+          h('div',{class:'acts'},waLink(m,'Remind'),h('button',{class:'btn sm primary',type:'button',onclick:()=>renewSheet(m),text:'Renew'}))))):
+          empty('All clear','No memberships ending this week and nobody lapsed recently.')),
+      h('section',{class:'panel'},h('header',null,h('h2',{text:'Collections'}),h('span',{class:'sub',text:'Last 6 months'})),h('div',{class:'body'},revenueChart()))),
+    h('section',{class:'panel'},h('header',null,h('h2',{text:'Recent payments'}),h('a',{class:'btn sm',href:'#payments',text:'All payments'})),
+      recent.length?h('ul',{class:'list'},recent.map(paymentRow)):empty('No payments yet','Payments show up here as you add members and renew plans.')));
+}
+
+function members(){
+  const counts={all:S.members.length,active:0,expiring:0,expired:0};
+  S.members.forEach(m=>{counts[status(m).key]++});
+  const listEl=h('div');
+  const paint=()=>{
+    const q=S.q.trim().toLowerCase();
+    const rows=S.members.filter(m=>(S.filter==='all'||status(m).key===S.filter)&&(!q||(m.name||'').toLowerCase().includes(q)||(m.phone||'').includes(q)))
+      .sort((a,b)=>a.end.localeCompare(b.end));
+    listEl.replaceChildren(rows.length?h('ul',{class:'list'},rows.map(m=>h('li',{class:'row'},
+      h('div',{class:'who'},h('strong',{text:m.name}),h('span',{class:'sub',text:m.phone||'No phone saved'}),m.example?h('span',{class:'tag',text:'Sample'}):null),
+      h('div',{class:'plan'},h('span',{text:PLANS[m.plan]?PLANS[m.plan].label:m.plan}),h('span',{class:'sub',text:'Ends '+fmtDate(m.end)})),
+      pill(status(m)),
+      h('div',{class:'acts'},waLink(m,'Remind'),h('button',{class:'btn sm',type:'button',onclick:()=>renewSheet(m),text:'Renew'}),delBtn(()=>{deleteFaceProfile(m.id);remove('members',m.id)})))))
+      :S.members.length?empty('No match','Try a different name or filter.')
+      :empty('No members yet','Add your first member to start tracking plans and end dates.',h('button',{class:'btn primary',type:'button',onclick:addMemberSheet,text:'Add member'})));
+  };
+  const search=h('input',{id:'mem-search',type:'search',placeholder:'Search name or phone',value:S.q,'aria-label':'Search members',oninput:e=>{S.q=e.target.value;paint()}});
+  const chips=h('div',{class:'chips'},[['all','All'],['active','Active'],['expiring','Ending soon'],['expired','Expired']].map(([k,l])=>
+    h('button',{class:'chip',type:'button','aria-pressed':String(S.filter===k),text:l+' '+counts[k],onclick:()=>{S.filter=k;render()}})));
+  paint();
+  return h('section',{class:'panel'},
+    h('header',null,h('h2',{text:'Members'}),h('button',{class:'btn primary',type:'button',onclick:addMemberSheet,text:'+ Add member'})),
+    h('div',{class:'body bar'},search,chips),listEl);
+}
+
+function payments(){
+  const month=today().slice(0,7);
+  const mp=S.payments.filter(p=>p.date&&p.date.startsWith(month));
+  const total=mp.reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const byMode=MODES.map(m=>[m,mp.filter(p=>p.mode===m).reduce((a,p)=>a+(Number(p.amount)||0),0)]);
+  const rows=[...S.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return h('section',{class:'panel'},
+    h('header',null,h('h2',{text:'Payments'}),h('button',{class:'btn primary',type:'button',onclick:addPaymentSheet,text:'+ Record payment'})),
+    h('div',{class:'body'},h('div',{class:'modes'},h('span',null,'This month ',h('b',{text:money(total)})),byMode.map(([m,v])=>h('span',null,m+' ',h('b',{text:money(v)}))))),
+    rows.length?h('ul',{class:'list'},rows.map(p=>{
+      const r=paymentRow(p);
+      if(p.example){r.querySelector('.who').append(h('span',{class:'tag',text:'Sample'}))}
+      r.append(delBtn(()=>remove('payments',p.id)));return r;
+    })):empty('No payments yet','Record cash, UPI and card payments here. Joining and renewal payments are added automatically.'));
+}
+
+function leads(){
+  const rows=[...S.leads].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const cls={New:'mute',Contacted:'warn','Trial booked':'warn',Joined:'good',Lost:'crit'};
+  return h('section',{class:'panel'},
+    h('header',null,h('h2',{text:'Enquiries'}),h('button',{class:'btn primary',type:'button',onclick:addLeadSheet,text:'+ New enquiry'})),
+    rows.length?h('ul',{class:'list'},rows.map(l=>{
+      const sel=h('select',{id:'ls-'+l.id,style:'width:auto;padding:5px 8px','aria-label':'Status for '+l.name,onchange:e=>run(null,()=>S.db.collection('leads').doc(l.id).update({status:e.target.value}))},
+        LEAD_STATUS.map(s=>h('option',{value:s,text:s})));
+      sel.value=l.status;
+      const href=waHref({phone:l.phone,name:l.name,end:today(),plan:'',});
+      return h('li',{class:'row'},
+        h('div',{class:'who'},h('strong',{text:l.name}),h('span',{class:'sub',text:(l.phone||'No phone')+' · '+l.source+' · '+fmtDate(l.date)}),l.example?h('span',{class:'tag',text:'Sample'}):null),
+        h('span',{class:'pill '+(cls[l.status]||'mute'),text:l.status}),
+        h('div',{class:'acts'},sel,l.phone?h('a',{class:'btn sm',target:'_blank',rel:'noopener',href:'https://wa.me/'+((l.phone.replace(/\D/g,'').length===10)?'91':'')+l.phone.replace(/\D/g,'')+'?text='+encodeURIComponent('Hi '+l.name.split(' ')[0]+', thanks for your interest in '+S.gym.name+'. Would you like to book a free trial session?'),text:'WhatsApp'}):null,delBtn(()=>remove('leads',l.id))));
+    })):empty('No enquiries yet','Add people who ask about membership, then move them from New to Joined as you follow up.'));
+}
+
+const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtTime=t=>{if(!t)return '';const [hh,mm]=t.split(':').map(Number);return (hh%12||12)+':'+pad(mm)+' '+(hh<12?'am':'pm')};
+const checkIn=(m,btn,source)=>run(btn,()=>S.db.collection('attendance').doc(m.id+'_'+today()).set({memberId:m.id,memberName:m.name,date:today(),time:nowTime(),source:source||'Manual'}),m.name+' checked in');
+
+function checkInSheet(){
+  const sel=h('select',{id:'ci-member'},[...S.members].sort((a,b)=>a.name.localeCompare(b.name)).map(m=>h('option',{value:m.id,text:m.name+' · '+status(m).label})));
+  const btn=h('button',{class:'btn primary',type:'submit',text:'Check in now'});
+  const form=h('form',{class:'f',onsubmit:async e=>{
+    e.preventDefault();
+    const m=S.members.find(x=>x.id===sel.value);if(!m)return;
+    const ok=await checkIn(m,btn);if(ok)closeSheet();
+  }},field('Member',sel),btn);
+  if(!S.members.length){openSheet('Check in',empty('No members yet','Add a member first, then check them in here.'));return}
+  openSheet('Check in',form);
+}
+
+function attendance(){
+  const t=today();
+  const todays=S.attendance.filter(a=>a.date===t).sort((a,b)=>(b.time||'').localeCompare(a.time||''));
+  const inIds=new Set(todays.map(a=>a.memberId));
+  const notIn=S.members.filter(m=>!inIds.has(m.id)&&status(m).key!=='expired').sort((a,b)=>a.name.localeCompare(b.name));
+  const days=[];
+  for(let i=6;i>=0;i--){const d=addDays(t,-i);days.push({d,n:S.attendance.filter(a=>a.date===d).length,label:parse(d).toLocaleDateString('en-IN',{weekday:'short'})})}
+  const max=Math.max(1,...days.map(x=>x.n));
+  const week=h('div',{class:'week',role:'img','aria-label':'Check-ins for the last 7 days'},days.map((x,i)=>
+    h('div',{class:'wd'+(i===6?' cur':'')},h('b',{text:String(x.n)}),h('i',{style:'height:'+Math.max(x.n?4:1,Math.round(60*x.n/max))+'px'}),h('span',{text:x.label}))));
+  return h('div',{style:'display:flex;flex-direction:column;gap:20px'},
+    h('section',{class:'panel'},
+      h('header',null,h('h2',{text:'Attendance'}),h('div',{class:'acts',style:'margin-left:0'},h('button',{class:'btn primary',type:'button',onclick:faceScanSheet,text:'Face ID Scan'}),h('button',{class:'btn',type:'button',onclick:faceRegisterSheet,text:'Register Face ID'}),h('button',{class:'btn',type:'button',onclick:checkInSheet,text:'+ Manual check in'}))),
+      h('div',{class:'body'},h('div',{class:'modes',style:'margin-bottom:12px'},h('span',null,'In today ',h('b',{text:String(todays.length)})),h('span',null,'Not in yet ',h('b',{text:String(notIn.length)}))),week)),
+    h('div',{class:'grid2'},
+      h('section',{class:'panel'},h('header',null,h('h2',{text:'Today'}),h('span',{class:'sub',text:fmtDate(t)})),
+        todays.length?h('ul',{class:'list'},todays.map(a=>h('li',{class:'row'},
+          h('div',{class:'who'},h('strong',{text:a.memberName}),h('span',{class:'sub',text:fmtTime(a.time)+' · '+(a.source||'Manual')}),a.example?h('span',{class:'tag',text:'Sample'}):null),
+          h('div',{class:'acts'},delBtn(()=>remove('attendance',a.id)))))):
+          empty('Nobody yet today','Check members in as they arrive, or use the list on the right.')),
+      h('section',{class:'panel'},h('header',null,h('h2',{text:'Not in yet'}),h('span',{class:'sub',text:'Active members'})),
+        notIn.length?h('ul',{class:'list'},notIn.map(m=>{const b=h('button',{class:'btn sm primary',type:'button',text:'Check in'});b.onclick=()=>checkIn(m,b);
+          return h('li',{class:'row'},h('div',{class:'who'},h('strong',{text:m.name}),h('span',{class:'sub',text:'Ends '+fmtDate(m.end)})),h('div',{class:'acts'},b))})):
+          empty(S.members.length?'Everyone is in':'No members yet',S.members.length?'All active members have checked in today.':'Add members to start tracking attendance.'))),
+    h('div',{class:'notice',text:'Face ID profiles are stored only in this browser’s local storage. Face matching can be wrong; get informed permission, verify every match independently, and keep manual check-in available. Do not use face matching for security or access control.'}));
+}
+
+function render(){
+  const app=document.getElementById('app');
+  const hasSample=[...S.members,...S.payments,...S.leads,...S.attendance].some(x=>x.example);
+  const loading=S.db&&!(S.ready.members&&S.ready.payments&&S.ready.leads&&S.ready.attendance);
+  let view;
+  if(!S.booted)view=h('div',{class:'notice',text:'Loading your gym…'});
+  else if(!S.db)view=h('div',{class:'notice',text:'This page keeps your member data in Claude. Open it while signed in as the owner to see and edit your gym.'});
+  else if(S.err==='revoked')view=h('div',{class:'notice',text:'Your access to this page changed. Reopen it from your Claude artifacts.'});
+  else if(loading)view=h('div',{class:'notice',text:S.slow?'Still connecting. Your data may be out of date until this finishes.':'Loading your gym…'});
+  else view=({overview,members,attendance,payments,leads})[S.tab]();
+  app.replaceChildren(
+    h('div',{class:'top'},
+      h('button',{class:'namebtn',type:'button','aria-label':'Rename gym',onclick:()=>S.db&&renameSheet()},h('h1',{text:S.gym.name}),S.db?h('small',{text:'Rename'}):null),
+      h('span',{class:'date',text:new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})})),
+    h('nav',{class:'tabs','aria-label':'Sections'},TABS.map(([k,l])=>h('a',{href:'#'+k,'aria-current':S.tab===k?'page':null,text:l}))),
+    hasSample&&S.db?h('div',{class:'banner'},h('span',{text:'You are looking at sample data so you can see how everything works.'}),h('button',{class:'btn sm',type:'button',onclick:e=>clearSamples(e.currentTarget),text:'Clear sample data'})):null,
+    view);
+}
+
+function route(){const k=location.hash.slice(1);S.tab=TABS.some(t=>t[0]===k)?k:'overview';render()}
+window.addEventListener('hashchange',route);
+window.addEventListener('beforeunload',stopFaceCamera);
+
+function watch(col){
+  S.db.collection(col).onSnapshot(snap=>{
+    S[col]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    if(!snap.metadata.fromCache)S.ready[col]=true;
+    S.ready[col]=true;render();
+  },e=>{S.err=e&&e.code;render()});
+}
+
+(async function boot(){
+  route();
+  try{S.db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){S.db=null}
+  S.booted=true;
+  if(!S.db){render();return}
+  const timer=setTimeout(()=>{S.slow=true;render()},10000);
+  S.db.doc('settings/gym').onSnapshot(snap=>{if(snap.exists)S.gym=Object.assign({name:'Your Gym'},snap.data());render()},()=>{});
+  ['members','payments','leads','attendance'].forEach(watch);
+  render();
+  const poll=setInterval(()=>{if(S.ready.members&&S.ready.payments&&S.ready.leads&&S.ready.attendance){clearTimeout(timer);clearInterval(poll)}},500);
+})();
 </script>
-</body>
-</html>
