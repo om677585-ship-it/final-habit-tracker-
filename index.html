@@ -195,7 +195,7 @@ function planSelect(id,val){
 function modeSelect(id){return h('select',{id},MODES.map(m=>h('option',{value:m,text:m})))}
 
 async function run(btn,fn,okMsg){
-  if(!S.db){toast('Open this page signed in to Claude to save changes.');return false}
+  if(!S.db){toast('Local storage is unavailable in this browser.');return false}
   btn&&(btn.disabled=true);
   try{await fn();if(okMsg)toast(okMsg);return true}
   catch(e){toast(e&&e.code==='invalid_argument'?'You need editor access to change this data.':'Could not save. Check your connection and try again.');return false}
@@ -578,9 +578,7 @@ function render(){
   const loading=S.db&&!(S.ready.members&&S.ready.payments&&S.ready.leads&&S.ready.attendance);
   let view;
   if(!S.booted)view=h('div',{class:'notice',text:'Loading your gym…'});
-  else if(!S.db)view=h('div',{class:'notice',text:'This page keeps your member data in Claude. Open it while signed in as the owner to see and edit your gym.'});
-  else if(S.err==='revoked')view=h('div',{class:'notice',text:'Your access to this page changed. Reopen it from your Claude artifacts.'});
-  else if(loading)view=h('div',{class:'notice',text:S.slow?'Still connecting. Your data may be out of date until this finishes.':'Loading your gym…'});
+  else if(!S.db)view=h('div',{class:'notice',text:'Browser storage is unavailable. Allow site data and reload this page.'});
   else view=({overview,members,attendance,payments,leads})[S.tab]();
   app.replaceChildren(
     h('div',{class:'top'},
@@ -588,12 +586,45 @@ function render(){
       h('span',{class:'date',text:new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})})),
     h('nav',{class:'tabs','aria-label':'Sections'},TABS.map(([k,l])=>h('a',{href:'#'+k,'aria-current':S.tab===k?'page':null,text:l}))),
     hasSample&&S.db?h('div',{class:'banner'},h('span',{text:'You are looking at sample data so you can see how everything works.'}),h('button',{class:'btn sm',type:'button',onclick:e=>clearSamples(e.currentTarget),text:'Clear sample data'})):null,
+    h('div',{class:'notice',text:'Standalone mode: your gym records are saved only in this browser on this device. Export or back up your data before clearing browser storage. Face ID templates are stored separately in this browser.'}),
     view);
 }
 
 function route(){const k=location.hash.slice(1);S.tab=TABS.some(t=>t[0]===k)?k:'overview';render()}
 window.addEventListener('hashchange',route);
 window.addEventListener('beforeunload',stopFaceCamera);
+
+
+/* ---- Standalone storage for GitHub Pages / ordinary HTTPS hosting ----
+   All gym records stay in this browser profile. Export/back up this data
+   before clearing browser storage or changing devices.
+*/
+const LOCAL_DB_KEY='gym_desk_standalone_db_v1';
+function localDB(){
+  const read=()=>{try{return JSON.parse(localStorage.getItem(LOCAL_DB_KEY)||'{}')}catch{return {}}};
+  const write=data=>localStorage.setItem(LOCAL_DB_KEY,JSON.stringify(data));
+  const listeners={};
+  const emit=col=>{
+    const data=read(),docs=Object.entries(data[col]||{}).map(([id,value])=>({id,data:()=>({...value})}));
+    (listeners[col]||[]).forEach(fn=>fn({docs,metadata:{fromCache:false}}));
+  };
+  const collection=col=>({
+    onSnapshot(fn){listeners[col]??=[];listeners[col].push(fn);fn({docs:Object.entries(read()[col]||{}).map(([id,value])=>({id,data:()=>({...value})})),metadata:{fromCache:false}});return()=>{listeners[col]=listeners[col].filter(x=>x!==fn)}},
+    doc(id){return {
+      async set(value){const data=read();data[col]??={};data[col][id]={...value};write(data);emit(col)},
+      async update(value){const data=read();data[col]??={};if(!data[col][id])throw new Error('Record not found');data[col][id]={...data[col][id],...value};write(data);emit(col)},
+      async delete(){const data=read();if(data[col])delete data[col][id];write(data);emit(col)}
+    }},
+    async add(value){const id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2));const data=read();data[col]??={};data[col][id]={...value};write(data);emit(col);return{id}}
+  });
+  return {
+    collection,
+    doc(path){return {
+      onSnapshot(fn){const data=read(),value=data.settings?.gym||null;fn({exists:!!value,data:()=>value?({...value}):{}});listeners.settings??=[];listeners.settings.push(()=>{const v=read().settings?.gym||null;fn({exists:!!v,data:()=>v?({...v}):{}})});return()=>{}},
+      async set(value){const data=read();data.settings??={};data.settings.gym={...value};write(data);(listeners.settings||[]).forEach(fn=>fn())}
+    }}
+  };
+}
 
 function watch(col){
   S.db.collection(col).onSnapshot(snap=>{
@@ -603,15 +634,21 @@ function watch(col){
   },e=>{S.err=e&&e.code;render()});
 }
 
-(async function boot(){
+(function boot(){
   route();
-  try{S.db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){S.db=null}
-  S.booted=true;
-  if(!S.db){render();return}
-  const timer=setTimeout(()=>{S.slow=true;render()},10000);
-  S.db.doc('settings/gym').onSnapshot(snap=>{if(snap.exists)S.gym=Object.assign({name:'Your Gym'},snap.data());render()},()=>{});
-  ['members','payments','leads','attendance'].forEach(watch);
-  render();
-  const poll=setInterval(()=>{if(S.ready.members&&S.ready.payments&&S.ready.leads&&S.ready.attendance){clearTimeout(timer);clearInterval(poll)}},500);
-})();
+  try{
+    // Fail clearly rather than silently showing an empty app if storage is blocked.
+    localStorage.setItem('__gym_storage_test__','1');
+    localStorage.removeItem('__gym_storage_test__');
+    S.db=localDB();
+    S.booted=true;
+    S.db.doc('settings/gym').onSnapshot(snap=>{if(snap.exists)S.gym=Object.assign({name:'Your Gym'},snap.data());render()});
+    ['members','payments','leads','attendance'].forEach(watch);
+    render();
+  }catch(e){
+    S.db=null;S.booted=true;
+    const app=document.getElementById('app');
+    app.replaceChildren(h('div',{class:'notice',text:'This browser is blocking local storage. Allow site data for this website, then reload Gym Desk.'}));
+  }
+})();;
 </script>
